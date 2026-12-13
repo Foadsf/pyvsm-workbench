@@ -18,8 +18,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PYTHON_VERSION = "3.12"
-DEFAULT_VERSION = "0.1.0"
-DEFAULT_PYVSM_URL = "git+https://github.com/Foadsf/pyvsm.git@v0.1.0"
+DEFAULT_VERSION = "0.1.1"
+DEFAULT_PYVSM_URL = "git+https://github.com/Foadsf/pyvsm.git@v0.1.1"
 
 
 def host_target() -> tuple[str, str, str]:

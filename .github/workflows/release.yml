@@ -38,7 +38,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install "PySide6-Essentials>=6.6" numpy pyqtgraph pygdbmi pytest
-          python -m pip install --no-deps "git+https://github.com/Foadsf/pyvsm.git@v0.1.0"
+          python -m pip install --no-deps "git+https://github.com/Foadsf/pyvsm.git@v0.1.1"
           QT_QPA_PLATFORM=offscreen pytest -q
 
   build-monolith:
@@ -89,7 +89,7 @@ jobs:
         run: |
           TAG="${{ inputs.tag || github.ref_name }}"
           VER="${TAG#v}"
-          python3 scripts/build_monolith.py --version "$VER" --pyvsm-source "git+https://github.com/Foadsf/pyvsm.git@v0.1.0"
+          python3 scripts/build_monolith.py --version "$VER" --pyvsm-source "git+https://github.com/Foadsf/pyvsm.git@v0.1.1"
           BIN=$(ls build/monolith/pyvsm-workbench-*-${{ matrix.target }})
           chmod +x "$BIN"
           file "$BIN"
@@ -105,7 +105,7 @@ jobs:
         run: |
           $tag = "${{ inputs.tag || github.ref_name }}"
           $ver = $tag.TrimStart("v")
-          python scripts/build_monolith.py --version $ver --pyvsm-source "git+https://github.com/Foadsf/pyvsm.git@v0.1.0"
+          python scripts/build_monolith.py --version $ver --pyvsm-source "git+https://github.com/Foadsf/pyvsm.git@v0.1.1"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $bin = Get-ChildItem "build/monolith/pyvsm-workbench-*-${{ matrix.target }}.exe" | Select-Object -First 1
           if (-not $bin) { throw "Monolithic binary not found for ${{ matrix.target }}" }
