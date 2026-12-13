@@ -4,6 +4,21 @@ Companion repository to [PyVSM](https://github.com/Foadsf/pyvsm): its launcher, 
 
 Run `python main.py` from this directory. It launches the modular MVP (the PyVSM package) from a `pyvsm` clone beside this folder, from the original local `VSM_Python/pyvsm_replica` layout, or from an installed `pyvsm` package. The MVP package also runs independently with `python -m pyvsm`.
 
+## Download Monolithic Portable Binaries
+
+Every release on [GitHub Releases](https://github.com/Foadsf/pyvsm-workbench/releases) ships single-file monolithic portable executables for all 6 major desktop OS/architecture targets, bundling a relocatable Python 3.12 runtime, PySide6, NumPy, pyqtgraph, PyVSM, and the workbench launcher + prototype (no Python install, no installer, no archive extraction, no FUSE required):
+
+| OS | Architecture | Single-File Executable |
+|---|---|---|
+| Windows | `x64` (`amd64`) | `pyvsm-workbench-0.1.0-windows-x64.exe` |
+| Windows | `arm64` | `pyvsm-workbench-0.1.0-windows-arm64.exe` |
+| Linux | `x86_64` | `pyvsm-workbench-0.1.0-linux-x86_64` |
+| Linux | `aarch64` (`arm64`) | `pyvsm-workbench-0.1.0-linux-aarch64` |
+| macOS | `arm64` (Apple Silicon) | `pyvsm-workbench-0.1.0-macos-arm64` |
+| macOS | `x64` (Intel) | `pyvsm-workbench-0.1.0-macos-x64` |
+
+All binaries include `SHA256SUMS.txt`, built-in `--version`, `--verify`, and `--extract-only` checks, and side-by-side USB portable mode (create an empty `.portable` file next to the binary, or set `PYVSM_WORKBENCH_CACHE_DIR`). To build locally from source: `python scripts/build_monolith.py` (requires `uv` and Go 1.21+).
+
 The scope is VSM circuit simulation and schematic capture. PCB layout and fabrication are excluded.
 
 The MVP offers a Proteus-style light schematic workspace, editable components and wires, undo/redo, JSON projects, graph probes and real ngspice DC/transient results. Firmware workbenches use actual external backends and identify their supported targets and limits. See the sibling package README for backend requirements and commands.
