@@ -72,13 +72,13 @@ jobs:
             expected_arch: 'amd64'
             msys_env: UCRT64
             msys_pkg: mingw-w64-ucrt-x86_64-ngspice
-            msys_bin: C:\msys64\ucrt64\bin
+            msys_subdir: ucrt64
           - target: windows-arm64
             os: windows-11-arm
             expected_arch: 'arm64'
             msys_env: CLANGARM64
             msys_pkg: mingw-w64-clang-aarch64-ngspice
-            msys_bin: C:\msys64\clangarm64\bin
+            msys_subdir: clangarm64
 
     runs-on: ${{ matrix.os }}
     steps:
@@ -108,6 +108,7 @@ jobs:
         run: brew install libngspice
 
       - name: Install native libngspice (Windows)
+        id: msys2
         if: runner.os == 'Windows'
         uses: msys2/setup-msys2@v2
         with:
@@ -139,7 +140,8 @@ jobs:
           $tag = "${{ inputs.tag || github.ref_name }}"
           $ver = $tag.TrimStart("v")
           $pyvsmSrc = "${{ inputs.pyvsm_source || 'git+https://github.com/Foadsf/pyvsm.git@v0.2.0' }}"
-          python scripts/build_monolith.py --version $ver --pyvsm-source $pyvsmSrc --ngspice-path "${{ matrix.msys_bin }}\libngspice-0.dll" --require-ngspice
+          $msysBin = "${{ steps.msys2.outputs.msys2-location }}\${{ matrix.msys_subdir }}\bin"
+          python scripts/build_monolith.py --version $ver --pyvsm-source $pyvsmSrc --ngspice-path "$msysBin\libngspice-0.dll" --require-ngspice
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $bin = Get-ChildItem "build/monolith/pyvsm-workbench-*-${{ matrix.target }}.exe" | Select-Object -First 1
           if (-not $bin) { throw "Monolithic binary not found for ${{ matrix.target }}" }
