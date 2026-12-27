@@ -7,8 +7,14 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag to publish (e.g. v0.1.0)'
-        required: true
+        description: 'Release tag to publish (e.g. v0.3.0); empty builds and verifies without publishing'
+        required: false
+        default: ''
+        type: string
+      pyvsm_source:
+        description: 'PyVSM pip spec to bundle (e.g. git+https://github.com/Foadsf/pyvsm.git@v0.3.0)'
+        required: false
+        default: 'git+https://github.com/Foadsf/pyvsm.git@v0.3.0'
         type: string
 
 permissions:
@@ -25,10 +31,10 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Install Qt offscreen runtime libs
+      - name: Install native libngspice and Qt offscreen runtime libs
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libegl1 libgl1 libxkbcommon0 libdbus-1-3
+          sudo apt-get install -y --no-install-recommends libngspice0 libegl1 libgl1 libxkbcommon0 libdbus-1-3
 
       - uses: actions/setup-python@v5
         with:
@@ -36,9 +42,10 @@ jobs:
 
       - name: Install dependencies and run pytest
         run: |
+          PYVSM_SRC="${{ inputs.pyvsm_source || 'git+https://github.com/Foadsf/pyvsm.git@v0.3.0' }}"
           python -m pip install --upgrade pip
           python -m pip install "PySide6-Essentials>=6.6" numpy pyqtgraph pygdbmi pytest
-          python -m pip install --no-deps "git+https://github.com/Foadsf/pyvsm.git@v0.1.1"
+          python -m pip install --no-deps "$PYVSM_SRC"
           QT_QPA_PLATFORM=offscreen pytest -q
 
   build-monolith:
@@ -49,10 +56,10 @@ jobs:
       matrix:
         include:
           - target: linux-x86_64
-            os: ubuntu-24.04
+            os: ubuntu-22.04
             expected_arch: 'x86-64'
           - target: linux-aarch64
-            os: ubuntu-24.04-arm
+            os: ubuntu-22.04-arm
             expected_arch: 'ARM aarch64'
           - target: macos-arm64
             os: macos-15
@@ -63,13 +70,23 @@ jobs:
           - target: windows-x64
             os: windows-latest
             expected_arch: 'amd64'
+            msys_env: UCRT64
+            msys_pkg: mingw-w64-ucrt-x86_64-ngspice
+            msys_subdir: ucrt64
           - target: windows-arm64
             os: windows-11-arm
             expected_arch: 'arm64'
+            msys_env: CLANGARM64
+            msys_pkg: mingw-w64-clang-aarch64-ngspice
+            msys_subdir: clangarm64
 
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
 
       - uses: astral-sh/setup-uv@v5
 
@@ -78,34 +95,53 @@ jobs:
           go-version: '1.24'
           cache: false
 
-      - name: Install Qt smoke-test runtime libs (Linux)
+      - name: Install native libngspice and carried X11 libraries (Linux)
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libegl1 libgl1 libxkbcommon0 libdbus-1-3
+          sudo apt-get install -y --no-install-recommends libngspice0 libegl1 libgl1 libxkbcommon0 libdbus-1-3 \
+            libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 \
+            libxcb-shape0 libxcb-shm0 libxcb-sync1 libxcb-xfixes0 libxcb-xkb1 libxkbcommon-x11-0 libx11-xcb1
 
-      - name: Build & verify monolithic binary (Unix)
+      - name: Install native libngspice (macOS)
+        if: runner.os == 'macOS'
+        run: brew install libngspice
+
+      - name: Install native libngspice (Windows)
+        id: msys2
+        if: runner.os == 'Windows'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: ${{ matrix.msys_env }}
+          update: false
+          install: ${{ matrix.msys_pkg }}
+
+      - name: Build & verify self-contained monolithic binary (Unix)
         if: runner.os != 'Windows'
         run: |
           TAG="${{ inputs.tag || github.ref_name }}"
           VER="${TAG#v}"
-          python3 scripts/build_monolith.py --version "$VER" --pyvsm-source "git+https://github.com/Foadsf/pyvsm.git@v0.1.1"
+          PYVSM_SRC="${{ inputs.pyvsm_source || 'git+https://github.com/Foadsf/pyvsm.git@v0.3.0' }}"
+          python3 scripts/build_monolith.py --version "$VER" --pyvsm-source "$PYVSM_SRC" --require-ngspice
           BIN=$(ls build/monolith/pyvsm-workbench-*-${{ matrix.target }})
           chmod +x "$BIN"
           file "$BIN"
           file "$BIN" | grep -qi "${{ matrix.expected_arch }}"
           "$BIN" --version
           "$BIN" --verify
+          "$BIN" --self-test
           CACHE_DIR=$("$BIN" --extract-only)
           "$CACHE_DIR/runtime/bin/python3" -s -c "import sys; sys.path.insert(0, '$CACHE_DIR/app'); import pyvsm, main, main_prototype, numpy, pyqtgraph, PySide6.QtCore; print('IMPORT_OK', main.__file__)"
 
-      - name: Build & verify monolithic binary (Windows)
+      - name: Build & verify self-contained monolithic binary (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           $tag = "${{ inputs.tag || github.ref_name }}"
           $ver = $tag.TrimStart("v")
-          python scripts/build_monolith.py --version $ver --pyvsm-source "git+https://github.com/Foadsf/pyvsm.git@v0.1.1"
+          $pyvsmSrc = "${{ inputs.pyvsm_source || 'git+https://github.com/Foadsf/pyvsm.git@v0.3.0' }}"
+          $msysBin = "${{ steps.msys2.outputs.msys2-location }}\${{ matrix.msys_subdir }}\bin"
+          python scripts/build_monolith.py --version $ver --pyvsm-source $pyvsmSrc --ngspice-path "$msysBin\libngspice-0.dll" --require-ngspice
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $bin = Get-ChildItem "build/monolith/pyvsm-workbench-*-${{ matrix.target }}.exe" | Select-Object -First 1
           if (-not $bin) { throw "Monolithic binary not found for ${{ matrix.target }}" }
@@ -118,6 +154,8 @@ jobs:
           & $bin.FullName --version
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & $bin.FullName --verify
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $bin.FullName --self-test
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $cacheDir = (& $bin.FullName --extract-only).Trim()
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -133,6 +171,7 @@ jobs:
   publish:
     name: Publish GitHub Release
     needs: build-monolith
+    if: startsWith(github.ref, 'refs/tags/') || inputs.tag != ''
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5

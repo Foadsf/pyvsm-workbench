@@ -98,7 +98,6 @@ class TestOpenVSMGUI(unittest.TestCase):
     def test_component_deletion(self):
         from PySide6.QtCore import Qt, QEvent
         from PySide6.QtGui import QKeyEvent
-        from ui.wires import SchematicWireItem
 
         studio = OpenVSMStudio()
         # Select voltmeter item

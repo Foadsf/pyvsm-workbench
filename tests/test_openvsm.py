@@ -65,11 +65,11 @@ class TestOpenVSM(unittest.TestCase):
         # Test button press
         bridge.set_button(True)
         bridge.step(0.015)
-        self.assertEqual(bridge.node_voltages["pb2"], 0.0)
+        self.assertAlmostEqual(bridge.node_voltages["pb2"], 0.0, delta=1e-3)
 
         bridge.set_button(False)
         bridge.step(0.015)
-        self.assertEqual(bridge.node_voltages["pb2"], 5.0)
+        self.assertAlmostEqual(bridge.node_voltages["pb2"], 5.0, delta=1e-3)
 
         # Test RC transient integration
         bridge.set_mcu_pin_voltage("pb0", 5.0)
