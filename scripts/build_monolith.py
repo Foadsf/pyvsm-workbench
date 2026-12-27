@@ -22,8 +22,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PYTHON_VERSION = "3.12"
-DEFAULT_VERSION = "0.2.0"
-DEFAULT_PYVSM_URL = "git+https://github.com/Foadsf/pyvsm.git@v0.2.0"
+DEFAULT_VERSION = "0.3.0"
+DEFAULT_PYVSM_URL = "git+https://github.com/Foadsf/pyvsm.git@v0.3.0"
 
 _WIN_SYSTEM_DLLS = frozenset({
     "advapi32.dll", "bcrypt.dll", "cfgmgr32.dll", "comctl32.dll", "comdlg32.dll",
