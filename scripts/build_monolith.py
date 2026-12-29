@@ -18,6 +18,7 @@ import shutil
 import stat
 import struct
 import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -90,6 +91,28 @@ def resolve_pyvsm_source(explicit: str | None) -> str:
     if (sibling / "pyproject.toml").is_file() and (sibling / "pyvsm" / "__main__.py").is_file():
         return str(sibling)
     return DEFAULT_PYVSM_URL
+
+
+def with_native_core(source: str, build_root: Path, compiler: str | None = None) -> str:
+    """Build the compiled processor core inside the source of PyVSM, which then installs it along.
+
+    A version from GitHub is checked out for that. Older versions have no such core and stay as they are. A failure
+    counts only when a compiler was named: PyVSM works without the core, just slower."""
+    folder = Path(source)
+    if found := re.fullmatch(r"git\+(https://[^@]+)(?:@([\w./-]+))?", source):
+        folder = build_root / "pyvsm-source"
+        rmtree(folder)
+        subprocess.check_call(["git", "clone", "--quiet", "--filter=blob:none", found[1], str(folder)])
+        if found[2]:
+            subprocess.check_call(["git", "-C", str(folder), "checkout", "--quiet", found[2], "--"])
+    script = folder / "scripts" / "build_native.py"
+    if script.is_file():
+        done = subprocess.run([sys.executable, str(script), *(["--compiler", compiler] if compiler else [])], cwd=folder, check=False)
+        if done.returncode and compiler:
+            raise SystemExit("The compiled processor core cannot be built")
+        if done.returncode:
+            print("Warning: without the compiled processor core")
+    return str(folder) if folder.is_dir() else source
 
 
 def pe_imported_dlls(pe_path: Path) -> list[str]:
@@ -620,6 +643,7 @@ def build_monolith(
     pyvsm_source: str,
     ngspice_path: str | None = None,
     require_ngspice: bool = False,
+    compiler: str | None = None,
 ) -> Path:
     uv = find_uv()
     go = find_go()
@@ -631,6 +655,7 @@ def build_monolith(
     monolith_src = build_root / "monolith-src"
     out_dir.mkdir(parents=True, exist_ok=True)
 
+    pyvsm_source = with_native_core(pyvsm_source, build_root, compiler)
     _py, has_ngspice = stage_portable_bundle(
         uv, portable_dir, uv_py_dir, pyvsm_source, ngspice_path=ngspice_path, require_ngspice=require_ngspice
     )
@@ -688,6 +713,7 @@ def main() -> int:
     parser.add_argument("--pyvsm-source", default=None, help="pip install spec or local path for pyvsm")
     parser.add_argument("--ngspice-path", default=None, help="Explicit path to libngspice shared library or directory")
     parser.add_argument("--require-ngspice", action="store_true", help="Fail the build if libngspice cannot be bundled")
+    parser.add_argument("--cc", default=None, help="C compiler for PyVSM's processor core; the build then fails without it")
     args = parser.parse_args()
     build_monolith(
         args.version,
@@ -695,6 +721,7 @@ def main() -> int:
         resolve_pyvsm_source(args.pyvsm_source),
         ngspice_path=args.ngspice_path,
         require_ngspice=args.require_ngspice,
+        compiler=args.cc,
     )
     return 0
 

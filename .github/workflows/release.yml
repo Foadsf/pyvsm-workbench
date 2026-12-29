@@ -75,12 +75,16 @@ jobs:
             msys_env: UCRT64
             msys_pkg: mingw-w64-ucrt-x86_64-ngspice
             msys_subdir: ucrt64
+            msys_cc_pkg: mingw-w64-ucrt-x86_64-gcc
+            msys_cc: gcc.exe
           - target: windows-arm64
             os: windows-11-arm
             expected_arch: 'arm64'
             msys_env: CLANGARM64
             msys_pkg: mingw-w64-clang-aarch64-ngspice
             msys_subdir: clangarm64
+            msys_cc_pkg: mingw-w64-clang-aarch64-clang
+            msys_cc: clang.exe
 
     runs-on: ${{ matrix.os }}
     steps:
@@ -127,7 +131,7 @@ jobs:
         with:
           msystem: ${{ matrix.msys_env }}
           update: false
-          install: ${{ matrix.msys_pkg }}
+          install: ${{ matrix.msys_pkg }} ${{ matrix.msys_cc_pkg }}
 
       - name: Build & verify self-contained monolithic binary (Unix)
         if: runner.os != 'Windows'
@@ -136,7 +140,7 @@ jobs:
           VER="${TAG#v}"
           VER="${VER//\//-}"          # a branch name in a trial build may contain slashes
           PYVSM_SRC="${{ inputs.pyvsm_source || 'git+https://github.com/Foadsf/pyvsm.git@v0.4.1' }}"
-          python3 scripts/build_monolith.py --version "$VER" --pyvsm-source "$PYVSM_SRC" ${NGSPICE_SRC:+--ngspice-path "$NGSPICE_SRC"} --require-ngspice
+          python3 scripts/build_monolith.py --version "$VER" --pyvsm-source "$PYVSM_SRC" ${NGSPICE_SRC:+--ngspice-path "$NGSPICE_SRC"} --require-ngspice --cc cc
           BIN=$(ls build/monolith/pyvsm-workbench-*-${{ matrix.target }})
           chmod +x "$BIN"
           file "$BIN"
@@ -155,7 +159,7 @@ jobs:
           $ver = $tag.TrimStart("v").Replace("/", "-")
           $pyvsmSrc = "${{ inputs.pyvsm_source || 'git+https://github.com/Foadsf/pyvsm.git@v0.4.1' }}"
           $msysBin = "${{ steps.msys2.outputs.msys2-location }}\${{ matrix.msys_subdir }}\bin"
-          python scripts/build_monolith.py --version $ver --pyvsm-source $pyvsmSrc --ngspice-path "$msysBin\libngspice-0.dll" --require-ngspice
+          python scripts/build_monolith.py --version $ver --pyvsm-source $pyvsmSrc --ngspice-path "$msysBin\libngspice-0.dll" --require-ngspice --cc "$msysBin\${{ matrix.msys_cc }}"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $bin = Get-ChildItem "build/monolith/pyvsm-workbench-*-${{ matrix.target }}.exe" | Select-Object -First 1
           if (-not $bin) { throw "Monolithic binary not found for ${{ matrix.target }}" }
