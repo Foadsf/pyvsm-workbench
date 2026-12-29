@@ -35,7 +35,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install "PySide6-Essentials>=6.6" numpy pyqtgraph pygdbmi pytest ruff
-          python -m pip install --no-deps "git+https://github.com/Foadsf/pyvsm.git@v0.4.0"
+          python -m pip install --no-deps "git+https://github.com/Foadsf/pyvsm.git@v0.4.1"
           ruff check scripts tests --select F,E9
           QT_QPA_PLATFORM=offscreen pytest -q
           cd packaging/monolith
@@ -58,6 +58,6 @@ jobs:
           $env:QT_QPA_PLATFORM = "offscreen"
           python -m pip install --upgrade pip
           python -m pip install "PySide6-Essentials>=6.6" numpy pyqtgraph pygdbmi pytest ruff
-          python -m pip install --no-deps "git+https://github.com/Foadsf/pyvsm.git@v0.4.0"
+          python -m pip install --no-deps "git+https://github.com/Foadsf/pyvsm.git@v0.4.1"
           ruff check scripts tests --select F,E9
           python -m pytest -q
