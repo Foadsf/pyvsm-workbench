@@ -7,14 +7,14 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag to publish (e.g. v0.3.1); empty builds and verifies without publishing'
+        description: 'Release tag to publish (e.g. v0.4.0); empty builds and verifies without publishing'
         required: false
         default: ''
         type: string
       pyvsm_source:
-        description: 'PyVSM pip spec to bundle (e.g. git+https://github.com/Foadsf/pyvsm.git@v0.3.1)'
+        description: 'PyVSM pip spec to bundle (e.g. git+https://github.com/Foadsf/pyvsm.git@v0.4.0)'
         required: false
-        default: 'git+https://github.com/Foadsf/pyvsm.git@v0.3.1'
+        default: 'git+https://github.com/Foadsf/pyvsm.git@v0.4.0'
         type: string
 
 permissions:
@@ -42,7 +42,7 @@ jobs:
 
       - name: Install dependencies and run pytest
         run: |
-          PYVSM_SRC="${{ inputs.pyvsm_source || 'git+https://github.com/Foadsf/pyvsm.git@v0.3.1' }}"
+          PYVSM_SRC="${{ inputs.pyvsm_source || 'git+https://github.com/Foadsf/pyvsm.git@v0.4.0' }}"
           python -m pip install --upgrade pip
           python -m pip install "PySide6-Essentials>=6.6" numpy pyqtgraph pygdbmi pytest
           python -m pip install --no-deps "$PYVSM_SRC"
@@ -121,7 +121,8 @@ jobs:
         run: |
           TAG="${{ inputs.tag || github.ref_name }}"
           VER="${TAG#v}"
-          PYVSM_SRC="${{ inputs.pyvsm_source || 'git+https://github.com/Foadsf/pyvsm.git@v0.3.1' }}"
+          VER="${VER//\//-}"          # a branch name in a trial build may contain slashes
+          PYVSM_SRC="${{ inputs.pyvsm_source || 'git+https://github.com/Foadsf/pyvsm.git@v0.4.0' }}"
           python3 scripts/build_monolith.py --version "$VER" --pyvsm-source "$PYVSM_SRC" --require-ngspice
           BIN=$(ls build/monolith/pyvsm-workbench-*-${{ matrix.target }})
           chmod +x "$BIN"
@@ -138,8 +139,8 @@ jobs:
         shell: pwsh
         run: |
           $tag = "${{ inputs.tag || github.ref_name }}"
-          $ver = $tag.TrimStart("v")
-          $pyvsmSrc = "${{ inputs.pyvsm_source || 'git+https://github.com/Foadsf/pyvsm.git@v0.3.1' }}"
+          $ver = $tag.TrimStart("v").Replace("/", "-")
+          $pyvsmSrc = "${{ inputs.pyvsm_source || 'git+https://github.com/Foadsf/pyvsm.git@v0.4.0' }}"
           $msysBin = "${{ steps.msys2.outputs.msys2-location }}\${{ matrix.msys_subdir }}\bin"
           python scripts/build_monolith.py --version $ver --pyvsm-source $pyvsmSrc --ngspice-path "$msysBin\libngspice-0.dll" --require-ngspice
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
