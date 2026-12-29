@@ -14,8 +14,8 @@ Every release on [GitHub Releases](https://github.com/Foadsf/pyvsm-workbench/rel
 | Windows | `arm64` | `pyvsm-workbench-0.4.0-windows-arm64.exe` |
 | Linux | `x86_64` | `pyvsm-workbench-0.4.0-linux-x86_64` |
 | Linux | `aarch64` (`arm64`) | `pyvsm-workbench-0.4.0-linux-aarch64` |
-| macOS 14 or later | `arm64` (Apple Silicon) | `pyvsm-workbench-0.4.0-macos-arm64` |
-| macOS 14 or later | `x64` (Intel) | `pyvsm-workbench-0.4.0-macos-x64` |
+| macOS 15 or later | `arm64` (Apple Silicon) | `pyvsm-workbench-0.4.0-macos-arm64` |
+| macOS 15 or later | `x64` (Intel) | `pyvsm-workbench-0.4.0-macos-x64` |
 
 All binaries include `SHA256SUMS.txt`, built-in `--version`, `--verify`, `--self-test`, and `--extract-only` checks, and side-by-side USB portable mode (create an empty `.portable` file next to the binary, or set `PYVSM_WORKBENCH_CACHE_DIR`). To build locally from source: `python scripts/build_monolith.py --require-ngspice` (requires `uv` and Go 1.21+).
 
