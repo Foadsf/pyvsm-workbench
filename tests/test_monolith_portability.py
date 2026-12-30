@@ -148,7 +148,7 @@ def test_the_processor_core_is_built_into_the_source_of_pyvsm(tmp_path):
 def test_a_version_from_a_repository_is_checked_out(tmp_path, monkeypatch):
     builder, calls = _load_builder(), []
     monkeypatch.setattr(builder.subprocess, "check_call", lambda command, **_: calls.append(command))
-    source = "git+https://github.com/Foadsf/pyvsm.git@v0.4.1"
+    source = "git+https://github.com/Foadsf/pyvsm.git@v0.6.0"
     assert builder.with_native_core(source, tmp_path) == source                  # nothing was cloned here
     assert calls[0][-2:] == ["https://github.com/Foadsf/pyvsm.git", str(tmp_path / "pyvsm-source")]
-    assert calls[1][-2:] == ["v0.4.1", "--"]
+    assert calls[1][-2:] == ["v0.6.0", "--"]
