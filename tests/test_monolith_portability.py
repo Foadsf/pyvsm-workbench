@@ -88,14 +88,15 @@ def test_go_monolith_launcher_is_static_and_vets_cleanly(tmp_path):
         shutil.copytree(src, copy_dir)
         (copy_dir / "payload.tar.gz").write_bytes(b"")
         (copy_dir / "payload.sha256").write_text("0" * 64 + "\n", encoding="utf-8")
-        proc = subprocess.run(
-            [go, "vet", "./..."],
-            cwd=str(copy_dir),
-            env={**subprocess.os.environ, "CGO_ENABLED": "0"},
-            capture_output=True,
-            text=True,
-        )
-        assert proc.returncode == 0, proc.stderr + proc.stdout
+        for task in ("vet", "test"):          # packaging/monolith/main_test.go
+            proc = subprocess.run(
+                [go, task, "./..."],
+                cwd=str(copy_dir),
+                env={**subprocess.os.environ, "CGO_ENABLED": "0"},
+                capture_output=True,
+                text=True,
+            )
+            assert proc.returncode == 0, proc.stderr + proc.stdout
 
 
 def _mach_o(version: int, command: int = 0x32) -> bytes:
@@ -124,3 +125,30 @@ def test_build_stops_when_a_file_needs_a_newer_macos(tmp_path):
     packages.mkdir(parents=True)
     (tmp_path / "both.so").rename(packages / "both.so")
     assert mod.check_macos_needed(tmp_path, "arm64") == (14, 0)
+
+
+def test_the_processor_core_is_built_into_the_source_of_pyvsm(tmp_path):
+    builder = _load_builder()
+    assert builder.with_native_core("pyvsm==1.0", tmp_path) == "pyvsm==1.0"      # not a folder: left to pip
+    old, new = tmp_path / "old", tmp_path / "new"
+    (new / "scripts").mkdir(parents=True)
+    old.mkdir()
+    assert builder.with_native_core(str(old), tmp_path) == str(old)
+    script = new / "scripts" / "build_native.py"
+    script.write_text("import pathlib, sys\npathlib.Path('built').write_text(' '.join(sys.argv[1:]))\n", encoding="utf-8")
+    assert builder.with_native_core(str(new), tmp_path, "gcc") == str(new)
+    assert (new / "built").read_text() == "--compiler gcc"
+    script.write_text("raise SystemExit(1)", encoding="utf-8")
+    assert builder.with_native_core(str(new), tmp_path) == str(new)              # only slower without it
+    with pytest.raises(SystemExit):
+        builder.with_native_core(str(new), tmp_path, "gcc")
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
+def test_a_version_from_a_repository_is_checked_out(tmp_path, monkeypatch):
+    builder, calls = _load_builder(), []
+    monkeypatch.setattr(builder.subprocess, "check_call", lambda command, **_: calls.append(command))
+    source = "git+https://github.com/Foadsf/pyvsm.git@v0.4.1"
+    assert builder.with_native_core(source, tmp_path) == source                  # nothing was cloned here
+    assert calls[0][-2:] == ["https://github.com/Foadsf/pyvsm.git", str(tmp_path / "pyvsm-source")]
+    assert calls[1][-2:] == ["v0.4.1", "--"]
