@@ -489,7 +489,8 @@ import main, main_prototype
 from pyvsm import selftest
 raise SystemExit(selftest.main())
 `, appDir)
-	cmd := exec.Command(pythonBinary(cacheDir), "-s", "-c", script)
+	// -I: -c would otherwise look for modules in the current folder first.
+	cmd := exec.Command(pythonBinary(cacheDir), "-I", "-c", script)
 	cmd.Stdin = os.Stdin
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
